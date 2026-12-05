@@ -1,0 +1,8 @@
+fire-stbmac.exe
+data/
+anti-slop/
+.git/
+*.log
+*.tmp
+sample_data.txt
+README.md

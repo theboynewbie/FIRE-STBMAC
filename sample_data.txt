@@ -1,0 +1,35 @@
+===== 1 =====
+Portal  :  http://streaming.birdmox.my.id/c/
+
+MAC Addr:  00:1A:79:34:48:E6
+
+Exp date:  August 1, 2026, 12:00 am
+
+Channels:  10384
+
+===== 2 =====
+Portal  :  http://streaming.birdmox.my.id/c/
+
+MAC Addr:  00:1A:79:D5:A4:85
+
+Exp date:  August 1, 2026, 2:00 am
+
+Channels:  7712
+
+===== 3 =====
+Portal  :  http://portal-kedua.example.com/c/
+
+MAC Addr:  00:1A:79:8F:AF:F6
+
+Exp date:  August 1, 2026, 2:13 am
+
+Channels:  18387
+
+===== 4 =====
+Portal  :  http://portal-kedua.example.com/c/
+
+MAC Addr:  00:1A:79:C5:8C:98
+
+Exp date:  August 2, 2026, 2:00 am
+
+Channels:  3059

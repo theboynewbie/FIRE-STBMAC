@@ -1,0 +1,5 @@
+fire-stbmac.exe
+data/
+anti-slop/
+*.tmp
+*.log

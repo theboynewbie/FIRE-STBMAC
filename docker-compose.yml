@@ -1,0 +1,19 @@
+services:
+  fire-stbmac:
+    image: fire-stbmac:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fire-stbmac
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - DATA_DIR=/app/data
+      - TZ=Asia/Jakarta
+    volumes:
+      - fire_stbmac_data:/app/data
+
+volumes:
+  fire_stbmac_data:

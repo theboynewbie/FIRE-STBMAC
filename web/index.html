@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FIRE STBMAC | Manajemen STB MAC Address</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- Initial Loading View -->
+  <div id="boot-loader" class="boot-loader" role="status" aria-live="polite">
+    <div class="spinner"></div>
+    <p>Memuat FIRE STBMAC...</p>
+  </div>
+
+  <!-- Auth View (Setup Admin or Login) -->
+  <main id="auth-view" class="auth-shell hidden">
+    <section class="auth-card" aria-labelledby="auth-title">
+      <div class="brand-lockup auth-brand">
+        <svg class="brand-icon" width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="currentColor" fill-opacity="0.14"/>
+          <path d="M18 6C18 6 26 12.2 26 19.2C26 23.8 22.4 27.5 18 27.5C13.6 27.5 10 23.8 10 19.2C10 15.8 12.1 12.6 14.3 10.7C14.1 12.6 15.1 14.1 16.4 14.6C16.2 11.7 17.2 8.7 18 6Z" fill="currentColor"/>
+          <circle cx="18" cy="20.5" r="2.6" fill="#0F1115"/>
+        </svg>
+        <div>
+          <span class="brand-name">FIRE STBMAC</span>
+          <span class="brand-sub">STB MAC Address Manager</span>
+        </div>
+      </div>
+
+      <div id="auth-setup-banner" class="info-banner hidden">
+        Aplikasi baru pertama kali dijalankan. Daftarkan akun Admin utama untuk mengamankan dashboard.
+      </div>
+
+      <h1 id="auth-title" class="auth-heading">Daftar Akun Admin</h1>
+      <p id="auth-desc" class="auth-desc">Buat kredensial admin untuk mengelola daftar MAC address STB.</p>
+
+      <div id="auth-error" class="form-alert hidden" role="alert"></div>
+
+      <form id="auth-form" class="auth-form" novalidate>
+        <div class="field">
+          <label for="auth-username">Username Admin</label>
+          <input id="auth-username" name="username" type="text" autocomplete="username" placeholder="Minimal 3 karakter" required>
+        </div>
+        <div class="field">
+          <label for="auth-password">Password</label>
+          <input id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter" required>
+        </div>
+        <div id="auth-confirm-wrap" class="field hidden">
+          <label for="auth-confirm">Konfirmasi Password</label>
+          <input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" placeholder="Ulangi password">
+        </div>
+        <button id="auth-submit-btn" type="submit" class="btn btn-primary btn-full">Daftarkan Admin</button>
+      </form>
+
+      <div class="auth-footer">
+        <button id="auth-theme-btn" type="button" class="btn btn-ghost btn-sm" aria-label="Ganti tema tampilan">
+          <span class="theme-label">Mode Terang</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Main Dashboard App -->
+  <div id="app-view" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-lockup">
+          <svg class="brand-icon" width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <rect width="36" height="36" rx="9" fill="currentColor" fill-opacity="0.14"/>
+            <path d="M18 6C18 6 26 12.2 26 19.2C26 23.8 22.4 27.5 18 27.5C13.6 27.5 10 23.8 10 19.2C10 15.8 12.1 12.6 14.3 10.7C14.1 12.6 15.1 14.1 16.4 14.6C16.2 11.7 17.2 8.7 18 6Z" fill="currentColor"/>
+            <circle cx="18" cy="20.5" r="2.6" fill="#0F1115"/>
+          </svg>
+          <div>
+            <span class="brand-name">FIRE STBMAC</span>
+            <span class="brand-sub">Portainer Ready :3001</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="open-import-btn" type="button" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 3V13M3 8H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span>Import MAC</span>
+          </button>
+
+          <button id="theme-toggle-btn" type="button" class="btn btn-secondary" aria-label="Ganti tema gelap atau terang">
+            <span class="theme-label">Mode Terang</span>
+          </button>
+
+          <div class="account-menu">
+            <button id="account-menu-btn" type="button" class="btn btn-secondary" aria-expanded="false" aria-haspopup="menu">
+              <span id="admin-username-label">Admin</span>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div id="account-dropdown" class="dropdown-menu hidden" role="menu">
+              <button id="open-password-btn" type="button" class="dropdown-item" role="menuitem">Ganti Password</button>
+              <button id="logout-btn" type="button" class="dropdown-item dropdown-danger" role="menuitem">Keluar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- Summary Strip -->
+      <section class="stats-strip" aria-label="Ringkasan data MAC">
+        <div class="stat-item">
+          <span class="stat-label">Total MAC</span>
+          <strong id="stat-total" class="stat-value">0</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Portal Link</span>
+          <strong id="stat-portals" class="stat-value">0</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Belum Dipakai</span>
+          <strong id="stat-unused" class="stat-value stat-accent">0</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Sudah Dipakai</span>
+          <strong id="stat-used" class="stat-value">0</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Nonaktif</span>
+          <strong id="stat-disabled" class="stat-value">0</strong>
+        </div>
+      </section>
+
+      <!-- Filter & Search Controls -->
+      <section class="controls-card" aria-label="Filter dan pencarian">
+        <div class="controls-top">
+          <div class="search-wrap">
+            <label for="search-input" class="sr-only">Cari MAC, Portal, atau Tanggal</label>
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M10.8 10.8L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <input id="search-input" type="search" placeholder="Cari MAC (00:1A:79...), portal link, tanggal, atau channel...">
+          </div>
+
+          <div class="select-group">
+            <div class="select-wrap">
+              <label for="portal-filter">Portal</label>
+              <select id="portal-filter">
+                <option value="">Semua Portal</option>
+              </select>
+            </div>
+
+            <div class="select-wrap">
+              <label for="sort-select">Urutkan</label>
+              <select id="sort-select">
+                <option value="exp_asc">Exp Terdekat</option>
+                <option value="exp_desc">Exp Terlama</option>
+                <option value="channels_desc">Channels Terbanyak</option>
+                <option value="created_desc">Baru Ditambahkan</option>
+              </select>
+            </div>
+
+            <button id="delete-all-btn" type="button" class="btn btn-danger-outline">Hapus Semua</button>
+          </div>
+        </div>
+
+        <div class="status-tabs" role="tablist" aria-label="Filter status MAC">
+          <button type="button" class="tab-btn active" data-status="all" role="tab" aria-selected="true">Semua</button>
+          <button type="button" class="tab-btn" data-status="unused" role="tab" aria-selected="false">Belum Dipakai</button>
+          <button type="button" class="tab-btn" data-status="used" role="tab" aria-selected="false">Sudah Dipakai</button>
+          <button type="button" class="tab-btn" data-status="active" role="tab" aria-selected="false">Aktif</button>
+          <button type="button" class="tab-btn" data-status="disabled" role="tab" aria-selected="false">Nonaktif</button>
+          <button type="button" class="tab-btn" data-status="expired" role="tab" aria-selected="false">Expired</button>
+        </div>
+      </section>
+
+      <!-- Data State Containers -->
+      <section id="list-loading" class="state-box hidden" role="status" aria-live="polite">
+        <div class="spinner"></div>
+        <p>Memuat daftar STB MAC address...</p>
+      </section>
+
+      <section id="list-error" class="state-box state-error hidden" role="alert">
+        <h2>Gagal memuat data</h2>
+        <p id="list-error-msg">Terjadi gangguan koneksi ke server.</p>
+        <button id="retry-load-btn" type="button" class="btn btn-primary">Coba Lagi</button>
+      </section>
+
+      <section id="list-empty" class="state-box hidden">
+        <h2 id="empty-title">Belum ada data STB MAC</h2>
+        <p id="empty-desc">Tambahkan daftar MAC address dengan menempelkan teks (copas) atau upload file .txt.</p>
+        <div class="state-actions">
+          <button id="empty-import-btn" type="button" class="btn btn-primary">Import MAC Sekarang</button>
+          <button id="empty-reset-btn" type="button" class="btn btn-secondary hidden">Reset Filter</button>
+        </div>
+      </section>
+
+      <!-- Portal-Grouped List -->
+      <section id="portal-groups" class="portal-groups" aria-label="Daftar MAC berdasarkan portal"></section>
+    </main>
+  </div>
+
+  <!-- Import Modal -->
+  <div id="import-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2 id="import-modal-title">Import STB MAC Address</h2>
+        <button type="button" class="icon-close-btn" data-close-modal="import-modal" aria-label="Tutup modal">&times;</button>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="modal-tab active" data-import-tab="paste" role="tab" aria-selected="true">Copas Teks</button>
+        <button type="button" class="modal-tab" data-import-tab="file" role="tab" aria-selected="false">Upload File .TXT</button>
+      </div>
+
+      <div id="import-error" class="form-alert hidden" role="alert"></div>
+
+      <div id="import-tab-paste" class="modal-body">
+        <div class="field">
+          <label for="paste-textarea">Tempel daftar Portal, MAC Addr, Exp date, dan Channels</label>
+          <textarea id="paste-textarea" rows="11" placeholder="===== 1 =====&#10;Portal  :  http://streaming.birdmox.my.id/c/&#10;MAC Addr:  00:1A:79:34:48:E6&#10;Exp date:  August 1, 2026, 12:00 am&#10;Channels:  10384"></textarea>
+        </div>
+        <p class="hint-text">Sistem otomatis mendeteksi Portal, MAC address, tanggal expired, jumlah channel, dan memisahkan tiap link portal.</p>
+      </div>
+
+      <div id="import-tab-file" class="modal-body hidden">
+        <div id="file-dropzone" class="dropzone">
+          <input id="file-input" type="file" accept=".txt,text/plain" class="sr-only">
+          <label for="file-input" class="dropzone-label">
+            <strong>Pilih file .txt atau seret ke sini</strong>
+            <span id="file-name-label">Maksimal ukuran file 20 MB</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="import-modal">Batal</button>
+        <button id="submit-import-btn" type="button" class="btn btn-primary">Deteksi & Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Modal -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="confirm-modal-title">Konfirmasi Hapus</h2>
+        <button type="button" class="icon-close-btn" data-close-modal="confirm-modal" aria-label="Tutup modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-modal-msg">Apakah Anda yakin ingin menghapus data ini?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="confirm-modal">Batal</button>
+        <button id="confirm-delete-btn" type="button" class="btn btn-danger">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div id="password-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="password-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="password-modal-title">Ganti Password Admin</h2>
+        <button type="button" class="icon-close-btn" data-close-modal="password-modal" aria-label="Tutup modal">&times;</button>
+      </div>
+      <form id="password-form" class="modal-body" novalidate>
+        <div id="password-error" class="form-alert hidden" role="alert"></div>
+        <div class="field">
+          <label for="current-password">Password Saat Ini</label>
+          <input id="current-password" type="password" autocomplete="current-password" required>
+        </div>
+        <div class="field">
+          <label for="new-password">Password Baru</label>
+          <input id="new-password" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter" required>
+        </div>
+        <div class="modal-footer modal-footer-inline">
+          <button type="button" class="btn btn-secondary" data-close-modal="password-modal">Batal</button>
+          <button id="save-password-btn" type="submit" class="btn btn-primary">Simpan Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/js/app.js" defer></script>
+</body>
+</html>
