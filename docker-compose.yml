@@ -1,6 +1,5 @@
 services:
   fire-stbmac:
-    image: fire-stbmac:latest
     build:
       context: .
       dockerfile: Dockerfile
