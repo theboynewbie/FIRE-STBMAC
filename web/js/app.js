@@ -275,11 +275,13 @@
     els.authError.classList.remove('hidden');
   }
 
-  async function loadMacs() {
-    els.listError.classList.add('hidden');
-    els.listEmpty.classList.add('hidden');
-    els.portalGroups.classList.add('hidden');
-    els.listLoading.classList.remove('hidden');
+  async function loadMacs({ silent = false } = {}) {
+    if (!silent) {
+      els.listError.classList.add('hidden');
+      els.listEmpty.classList.add('hidden');
+      els.portalGroups.classList.add('hidden');
+      els.listLoading.classList.remove('hidden');
+    }
 
     const params = new URLSearchParams();
     if (state.search.trim()) params.set('q', state.search.trim());
@@ -294,9 +296,11 @@
       renderPortalOptions(data.portals || []);
       renderGroups(data);
     } catch (err) {
-      els.listLoading.classList.add('hidden');
-      els.listErrorMsg.textContent = err.message;
-      els.listError.classList.remove('hidden');
+      if (!silent) {
+        els.listLoading.classList.add('hidden');
+        els.listErrorMsg.textContent = err.message;
+        els.listError.classList.remove('hidden');
+      }
     }
   }
 
@@ -348,9 +352,223 @@
     els.portalGroups.classList.remove('hidden');
   }
 
+  function matchesActiveStatus(entry) {
+    const isExpired = Boolean(entry.exp_at && new Date(entry.exp_at).getTime() < Date.now());
+    switch (state.status) {
+      case 'unused':
+        return !entry.is_used;
+      case 'used':
+        return entry.is_used;
+      case 'active':
+        return !entry.is_disabled;
+      case 'disabled':
+        return entry.is_disabled;
+      case 'expired':
+        return isExpired;
+      default:
+        return true;
+    }
+  }
+
+  function formatPortalMeta(grp) {
+    return `${grp.total} MAC | ${grp.unused} belum dipakai | ${grp.used} sudah dipakai | ${grp.disabled} nonaktif`;
+  }
+
+  function findEntryLocation(id) {
+    const groups = state.lastResult?.groups || [];
+    for (let groupIndex = 0; groupIndex < groups.length; groupIndex++) {
+      const group = groups[groupIndex];
+      const entryIndex = group.entries.findIndex((e) => e.id === id);
+      if (entryIndex !== -1) {
+        return { group, groupIndex, entry: group.entries[entryIndex], entryIndex };
+      }
+    }
+    return null;
+  }
+
+  function syncEmptyState() {
+    const groups = state.lastResult?.groups || [];
+    const hasAnyData = (state.lastResult?.stats?.total || 0) > 0;
+    if (groups.length === 0) {
+      els.portalGroups.classList.add('hidden');
+      els.listEmpty.classList.remove('hidden');
+      if (!hasAnyData) {
+        els.emptyTitle.textContent = 'Belum ada data STB MAC';
+        els.emptyDesc.textContent = 'Tambahkan daftar MAC address dengan copas teks atau upload file .txt.';
+        els.emptyImportBtn.classList.remove('hidden');
+        els.emptyResetBtn.classList.add('hidden');
+      } else {
+        els.emptyTitle.textContent = 'Tidak ada data yang cocok';
+        els.emptyDesc.textContent = 'Ubah kata kunci pencarian, status filter, atau pilihan portal.';
+        els.emptyImportBtn.classList.add('hidden');
+        els.emptyResetBtn.classList.remove('hidden');
+      }
+    } else {
+      els.listEmpty.classList.add('hidden');
+      els.portalGroups.classList.remove('hidden');
+    }
+  }
+
+  function applyCounterDelta(target, oldEntry, nextEntry) {
+    if (oldEntry.is_used !== nextEntry.is_used) {
+      if (nextEntry.is_used) {
+        target.used = (target.used || 0) + 1;
+        target.unused = Math.max(0, (target.unused || 0) - 1);
+      } else {
+        target.used = Math.max(0, (target.used || 0) - 1);
+        target.unused = (target.unused || 0) + 1;
+      }
+    }
+    if (oldEntry.is_disabled !== nextEntry.is_disabled) {
+      if (nextEntry.is_disabled) {
+        target.disabled = (target.disabled || 0) + 1;
+        target.active = Math.max(0, (target.active || 0) - 1);
+      } else {
+        target.disabled = Math.max(0, (target.disabled || 0) - 1);
+        target.active = (target.active || 0) + 1;
+      }
+    }
+  }
+
+  function applyEntryUpdateInPlace(updatedEntry) {
+    const loc = findEntryLocation(updatedEntry.id);
+    if (!loc) {
+      loadMacs({ silent: true });
+      return;
+    }
+
+    const { group, groupIndex, entry: oldEntry, entryIndex } = loc;
+    const stats = state.lastResult.stats;
+    applyCounterDelta(stats, oldEntry, updatedEntry);
+    renderStats(stats);
+
+    const section = Array.from(els.portalGroups.children).find(
+      (el) => el.dataset.portal === group.portal
+    );
+    const oldRow = section ? section.querySelector(`.mac-row[data-id="${CSS.escape(updatedEntry.id)}"]`) : null;
+
+    if (matchesActiveStatus(updatedEntry)) {
+      applyCounterDelta(group, oldEntry, updatedEntry);
+      group.entries[entryIndex] = updatedEntry;
+      if (oldRow) {
+        oldRow.replaceWith(buildMacRow(updatedEntry));
+      }
+      if (section) {
+        const metaEl = section.querySelector('.portal-meta');
+        if (metaEl) metaEl.textContent = formatPortalMeta(group);
+      }
+    } else {
+      group.entries.splice(entryIndex, 1);
+      group.total = Math.max(0, (group.total || 0) - 1);
+      if (oldEntry.is_used) {
+        group.used = Math.max(0, (group.used || 0) - 1);
+      } else {
+        group.unused = Math.max(0, (group.unused || 0) - 1);
+      }
+      if (oldEntry.is_disabled) {
+        group.disabled = Math.max(0, (group.disabled || 0) - 1);
+      } else {
+        group.active = Math.max(0, (group.active || 0) - 1);
+      }
+      if (oldRow) oldRow.remove();
+
+      if (group.entries.length === 0) {
+        state.lastResult.groups.splice(groupIndex, 1);
+        if (section) section.remove();
+        syncEmptyState();
+      } else if (section) {
+        const metaEl = section.querySelector('.portal-meta');
+        if (metaEl) metaEl.textContent = formatPortalMeta(group);
+      }
+    }
+  }
+
+  function applyDeleteOneInPlace(id) {
+    const loc = findEntryLocation(id);
+    if (!loc) {
+      loadMacs({ silent: true });
+      return;
+    }
+
+    const { group, groupIndex, entry, entryIndex } = loc;
+    const stats = state.lastResult.stats;
+    const isExpired = Boolean(entry.exp_at && new Date(entry.exp_at).getTime() < Date.now());
+
+    stats.total = Math.max(0, (stats.total || 0) - 1);
+    if (entry.is_used) stats.used = Math.max(0, (stats.used || 0) - 1);
+    else stats.unused = Math.max(0, (stats.unused || 0) - 1);
+    if (entry.is_disabled) stats.disabled = Math.max(0, (stats.disabled || 0) - 1);
+    else stats.active = Math.max(0, (stats.active || 0) - 1);
+    if (isExpired) stats.expired = Math.max(0, (stats.expired || 0) - 1);
+
+    group.entries.splice(entryIndex, 1);
+    group.total = Math.max(0, (group.total || 0) - 1);
+    if (entry.is_used) group.used = Math.max(0, (group.used || 0) - 1);
+    else group.unused = Math.max(0, (group.unused || 0) - 1);
+    if (entry.is_disabled) group.disabled = Math.max(0, (group.disabled || 0) - 1);
+    else group.active = Math.max(0, (group.active || 0) - 1);
+
+    const section = Array.from(els.portalGroups.children).find(
+      (el) => el.dataset.portal === group.portal
+    );
+    const oldRow = section ? section.querySelector(`.mac-row[data-id="${CSS.escape(id)}"]`) : null;
+    if (oldRow) oldRow.remove();
+
+    if (group.entries.length === 0) {
+      state.lastResult.groups.splice(groupIndex, 1);
+      if (section) section.remove();
+      if (!state.search.trim() && state.status === 'all') {
+        state.lastResult.portals = (state.lastResult.portals || []).filter((p) => p !== group.portal);
+        stats.portal_count = state.lastResult.portals.length;
+        renderPortalOptions(state.lastResult.portals);
+      }
+    } else if (section) {
+      const metaEl = section.querySelector('.portal-meta');
+      if (metaEl) metaEl.textContent = formatPortalMeta(group);
+    }
+
+    renderStats(stats);
+    syncEmptyState();
+  }
+
+  function applyDeletePortalInPlace(portal) {
+    const groups = state.lastResult?.groups || [];
+    const idx = groups.findIndex((g) => g.portal === portal);
+    if (idx !== -1) {
+      groups.splice(idx, 1);
+    }
+    const section = Array.from(els.portalGroups.children).find(
+      (el) => el.dataset.portal === portal
+    );
+    if (section) section.remove();
+
+    state.lastResult.portals = (state.lastResult.portals || []).filter((p) => p !== portal);
+    if (state.portal === portal) {
+      state.portal = '';
+    }
+    renderPortalOptions(state.lastResult.portals);
+    syncEmptyState();
+    loadMacs({ silent: true });
+  }
+
+  function applyDeleteAllInPlace() {
+    state.lastResult = {
+      stats: { total: 0, active: 0, disabled: 0, used: 0, unused: 0, expired: 0, portal_count: 0 },
+      portals: [],
+      groups: [],
+      filtered_total: 0,
+    };
+    state.portal = '';
+    els.portalGroups.innerHTML = '';
+    renderStats(state.lastResult.stats);
+    renderPortalOptions([]);
+    syncEmptyState();
+  }
+
   function buildPortalSection(grp) {
     const section = document.createElement('article');
     section.className = 'portal-section';
+    section.dataset.portal = grp.portal;
     const isCollapsed = state.collapsedPortals.has(grp.portal);
 
     const header = document.createElement('div');
@@ -368,7 +586,7 @@
 
     const meta = document.createElement('div');
     meta.className = 'portal-meta';
-    meta.textContent = `${grp.total} MAC | ${grp.unused} belum dipakai | ${grp.used} sudah dipakai | ${grp.disabled} nonaktif`;
+    meta.textContent = formatPortalMeta(grp);
 
     titleGroup.appendChild(urlRow);
     titleGroup.appendChild(meta);
@@ -394,12 +612,23 @@
     toggleCollapseBtn.className = 'btn btn-secondary btn-sm';
     toggleCollapseBtn.textContent = isCollapsed ? 'Buka Daftar' : 'Lipat';
     toggleCollapseBtn.addEventListener('click', () => {
+      const existingList = section.querySelector('.mac-list');
       if (state.collapsedPortals.has(grp.portal)) {
         state.collapsedPortals.delete(grp.portal);
+        toggleCollapseBtn.textContent = 'Lipat';
+        if (!existingList) {
+          const list = document.createElement('div');
+          list.className = 'mac-list';
+          grp.entries.forEach((entry) => {
+            list.appendChild(buildMacRow(entry));
+          });
+          section.appendChild(list);
+        }
       } else {
         state.collapsedPortals.add(grp.portal);
+        toggleCollapseBtn.textContent = 'Buka Daftar';
+        if (existingList) existingList.remove();
       }
-      renderGroups(state.lastResult);
     });
 
     const deletePortalBtn = document.createElement('button');
@@ -435,6 +664,7 @@
     const row = document.createElement('div');
     const isExpired = Boolean(entry.exp_at && new Date(entry.exp_at).getTime() < Date.now());
     row.className = 'mac-row';
+    row.dataset.id = entry.id;
     if (entry.is_disabled) row.classList.add('is-disabled');
     if (entry.is_used) row.classList.add('is-used');
 
@@ -484,16 +714,18 @@
     copyBtn.className = `btn btn-sm ${entry.is_used ? 'btn-copy-done' : 'btn-primary'}`;
     copyBtn.textContent = entry.is_used ? 'Copy Lagi' : 'Copy MAC';
     copyBtn.addEventListener('click', async () => {
+      copyBtn.disabled = true;
       try {
         await copyToClipboard(entry.mac);
-        await api(`/api/macs/${encodeURIComponent(entry.id)}/used`, {
+        const updated = await api(`/api/macs/${encodeURIComponent(entry.id)}/used`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ used: true }),
         });
         showToast(`MAC ${entry.mac} disalin dan ditandai sudah dipakai.`, 'success');
-        loadMacs();
+        applyEntryUpdateInPlace(updated);
       } catch (err) {
+        copyBtn.disabled = false;
         showToast(err.message, 'error');
       }
     });
@@ -504,15 +736,17 @@
       resetUsedBtn.className = 'btn btn-secondary btn-sm';
       resetUsedBtn.textContent = 'Reset Pakai';
       resetUsedBtn.addEventListener('click', async () => {
+        resetUsedBtn.disabled = true;
         try {
-          await api(`/api/macs/${encodeURIComponent(entry.id)}/used`, {
+          const updated = await api(`/api/macs/${encodeURIComponent(entry.id)}/used`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ used: false }),
           });
           showToast(`Status pakai ${entry.mac} direset.`, 'success');
-          loadMacs();
+          applyEntryUpdateInPlace(updated);
         } catch (err) {
+          resetUsedBtn.disabled = false;
           showToast(err.message, 'error');
         }
       });
@@ -524,8 +758,9 @@
     toggleBtn.className = 'btn btn-secondary btn-sm';
     toggleBtn.textContent = entry.is_disabled ? 'Aktifkan' : 'Nonaktifkan';
     toggleBtn.addEventListener('click', async () => {
+      toggleBtn.disabled = true;
       try {
-        await api(`/api/macs/${encodeURIComponent(entry.id)}/toggle`, {
+        const updated = await api(`/api/macs/${encodeURIComponent(entry.id)}/toggle`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ disabled: !entry.is_disabled }),
@@ -534,8 +769,9 @@
           entry.is_disabled ? `MAC ${entry.mac} diaktifkan.` : `MAC ${entry.mac} dinonaktifkan.`,
           'success'
         );
-        loadMacs();
+        applyEntryUpdateInPlace(updated);
       } catch (err) {
+        toggleBtn.disabled = false;
         showToast(err.message, 'error');
       }
     });
@@ -584,19 +820,21 @@
       if (p.type === 'one') {
         await api(`/api/macs/${encodeURIComponent(p.id)}`, { method: 'DELETE' });
         showToast('MAC berhasil dihapus.', 'success');
+        applyDeleteOneInPlace(p.id);
       } else if (p.type === 'portal') {
         await api(`/api/macs/portal?portal=${encodeURIComponent(p.portal)}`, { method: 'DELETE' });
         showToast(`Semua MAC di ${p.portal} dihapus.`, 'success');
+        applyDeletePortalInPlace(p.portal);
       } else if (p.type === 'all') {
         await api('/api/macs', {
           method: 'DELETE',
           headers: { 'X-Confirm-Delete': 'ALL' },
         });
         showToast('Semua data MAC berhasil dihapus.', 'success');
+        applyDeleteAllInPlace();
       }
       closeModal('confirm-modal');
       state.pendingDelete = null;
-      loadMacs();
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
