@@ -149,8 +149,12 @@
     ta.value = text;
     ta.setAttribute('readonly', '');
     ta.style.position = 'fixed';
-    ta.style.left = '-9999px';
+    ta.style.top = '0';
+    ta.style.left = '0';
+    ta.style.opacity = '0';
+    ta.style.pointerEvents = 'none';
     document.body.appendChild(ta);
+    ta.focus({ preventScroll: true });
     ta.select();
     const ok = document.execCommand('copy');
     document.body.removeChild(ta);
@@ -431,6 +435,7 @@
   }
 
   function applyEntryUpdateInPlace(updatedEntry) {
+    const prevScrollY = window.scrollY;
     const loc = findEntryLocation(updatedEntry.id);
     if (!loc) {
       loadMacs({ silent: true });
@@ -481,9 +486,14 @@
         if (metaEl) metaEl.textContent = formatPortalMeta(group);
       }
     }
+
+    if (window.scrollY !== prevScrollY) {
+      window.scrollTo({ top: prevScrollY, behavior: 'instant' });
+    }
   }
 
   function applyDeleteOneInPlace(id) {
+    const prevScrollY = window.scrollY;
     const loc = findEntryLocation(id);
     if (!loc) {
       loadMacs({ silent: true });
@@ -529,6 +539,9 @@
 
     renderStats(stats);
     syncEmptyState();
+    if (window.scrollY !== prevScrollY) {
+      window.scrollTo({ top: prevScrollY, behavior: 'instant' });
+    }
   }
 
   function applyDeletePortalInPlace(portal) {

@@ -401,6 +401,8 @@ func (h *Handler) handleStatic(w http.ResponseWriter, r *http.Request) {
 		reqPath = "index.html"
 	}
 
+	w.Header().Set("Cache-Control", "no-cache, must-revalidate")
+
 	if _, err := fs.Stat(h.webFS, reqPath); err != nil {
 		// SPA fallback to index.html
 		raw, readErr := fs.ReadFile(h.webFS, "index.html")
